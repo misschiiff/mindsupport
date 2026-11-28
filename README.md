@@ -1,42 +1,27 @@
-# mindsupport psychotherapy ltd — Interactive Prototype
+# Mindsupport Psychotherapy Ltd
 
-A front-end prototype based on the supplied PRD and brand assets. The visitor and admin experiences run together in one browser page so the end-to-end demo can share fictional records.
+This repository contains the production website and its backend. Both Railway and Vercel deploy from the `main` branch; each service uses a different root directory:
 
-## Preview path
+- **Vercel frontend:** `/frontend`
+- **Railway API:** `/backend`
+- **Railway PostgreSQL:** private database service, connected to the API through Railway's private reference variable
 
-Open `index.html` in a modern browser. The prototype uses a shared inline SVG icon set for navigation, booking, and admin controls.
+The old standalone HTML prototype has been moved to `prototype-archive/index.html`. It is retained only as a historical design reference and is not the production website.
 
-## Open and walk through it
+## Local development
 
-1. Open `prototype/index.html` in a modern browser.
-2. Use **Anonymous Message** and submit fictional text.
-3. Scroll to the footer and select **Admin dashboard demo**.
-4. In **Messages**, open the new record, mark it reviewed, or publish an edited excerpt after checking the permission box.
-5. Return to the visitor page and open **Reflections** to see approved demo excerpts.
-6. Try either booking route. Requests appear in **Leads & bookings** for staff follow-up.
-7. Contact the person and agree the session details before marking a request confirmed.
-8. Use **Reset demo data** in the admin header to restore the fictional examples and clear locally entered demo records.
+Run the frontend from `frontend/` with `pnpm install` and `pnpm dev`. Run the API from `backend/` with `pnpm install` and `pnpm dev`. Use local environment files for development only; never commit secrets.
 
-## What the admin prototype demonstrates
+## Production launch scope
 
-- Anonymous message inbox with status, source, timestamp, and review controls
-- Separate consultation leads with modality, requested time, and optional concern tag
-- Session enquiry follow-up and confirmation states; no payments are collected in the current launch scope
-- Reflection review and publishing workflow, with a consent/privacy gate
-- Branded reflection card PNG download after the admin checks permission
-- Campaign source view and a visual explanation of the intended data pipeline
+The site captures free-call requests, session requests, anonymous messages, and reflection subscriptions. Staff manage records through the authenticated manager area. Session requests are not confirmed until staff agree the details with the visitor. **The site does not take payments at launch.** Paystack code is reserved for a later phase. Lead export is a CSV that staff can open in Google Sheets.
 
-New demo records are stored in this browser’s local storage so the visitor flow can be seen in the admin view. Use fictional details only. The prototype sends no data to a server, email provider, Google Sheet, payment provider, or analytics service. Browser storage behavior for local files can vary; if persistence is unavailable, the data still works for the current open page session.
+## Deployment checklist
 
-## Production readiness
+1. Railway API service: root `/backend`; build `pnpm build`; pre-deploy `pnpm db:migrate:deploy`; start `pnpm start`.
+2. Keep PostgreSQL private and set the API's `DATABASE_URL` to a Railway private reference variable.
+3. Vercel project: root `/frontend`; set the public API origin and Turnstile site key in Vercel; keep secrets in Railway only.
+4. Configure the production domain to the Vercel frontend through Cloudflare, and configure the API custom domain through Cloudflare to Railway.
+5. Verify the migration, `/health`, `/ready`, staff sign-in, Turnstile, email delivery, and form submissions before announcing the live site.
 
-This root folder is still the standalone demo prototype. The separate Next.js frontend is in `frontend/`, with the Express/PostgreSQL/Prisma API in `backend/`. The frontend source now calls public booking/message/subscriber/reflection endpoints and has a staff sign-in workspace; these changes are not deployed yet. The Railway migrations have not been applied, and Paystack, Resend, Apps Script delivery, and actual availability management are still pending. The dashboard in this root prototype remains open and uses local demo data; never use it for real client records.
-
-Current launch target: Vercel for the Next.js frontend and Railway for the Express API and PostgreSQL. The site captures leads and session requests; staff contact each person, agree the details, and confirm the request. No payment is collected on the website. Paystack schemas and verification code remain dormant for a later phase. Resend and Google Apps Script/Sheets can be connected for lead communication and reporting after the client confirms requirements. See [`backend/README.md`](./backend/README.md) and [`frontend/BACKEND_INTEGRATION.md`](./frontend/BACKEND_INTEGRATION.md) for the implementation boundaries.
-
-The PRD describes anonymous messages without identity/IP markers and separately asks for client IP collection for leads. Agree the real privacy, consent, retention, access, and publication rules before implementing the backend. Clinician credentials, service location, appointment availability, and business contact details also need firm-approved values before launch.
-
-Google Apps Script source, spreadsheet setup, signed webhook contract, and Railway connection notes are in [`integrations/google-apps-script/README.md`](./integrations/google-apps-script/README.md). The receiver is not deployed or connected yet.
-
-
-
+See `backend/README.md`, `frontend/README.md`, and `frontend/BACKEND_INTEGRATION.md` for implementation details.

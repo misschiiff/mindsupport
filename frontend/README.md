@@ -1,8 +1,17 @@
-# Mindsupport frontend
+# Mindsupport production frontend
 
-This is the separate production frontend work area for Mindsupport Psychotherapy Ltd. The existing website prototype is at the repository root and remains separate while this frontend and the backend are being completed.
+This is the Next.js website intended for the public domain. Deploy it from the repository's `main` branch with the Vercel **Root Directory** set to `/frontend`. Do not deploy the archived root prototype.
 
-## Run the development preview
+## Routes
+
+- `/` — visitor home and support pathways
+- `/start`, `/book`, `/sessions` — request a free introductory call or a session
+- `/say` and `/say/[slug]`, `/message` — anonymous message entry
+- `/reflections` — public reflections and email subscription
+- `/manager` — staff sign-in and management workspace
+- `/work-in-progress` — project status page
+
+## Local development
 
 ```powershell
 cd frontend
@@ -10,31 +19,14 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The WIP tracker is at `http://localhost:3000/work-in-progress`.
+The frontend sends public submissions to the backend API; it does not save production submissions to local browser storage. For local development, set `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in an untracked local environment file. Do not use production records for local development.
 
-## Review routes
+## Vercel settings
 
-- `/` — visitor home and support pathways
-- `/start` — choose the free discovery call or direct-session pathway
-- `/book` — free introductory call request preview
-- `/sessions` — paid direct-session booking preview
-- `/say` and `/say/[slug]` — anonymous message and campaign entry previews
-- `/message` — anonymous message preview
-- `/reflections` — example public reflections layout, using illustrative copy only
-- `/manager` — practice manager dashboard layout, using fictional records only
-- `/work-in-progress` — build status and review links
+- Git branch: `main`
+- Root Directory: `frontend`
+- Framework: Next.js
+- Build command: `pnpm build`
+- Production variables: `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
 
-Current forms are frontend-only. They save fictional demo data to this browser's local storage; they do not send it to a server. Do not use real client information. The tracker and expanded backend/security handoff are in [WORK_IN_PROGRESS.md](./WORK_IN_PROGRESS.md) and [BACKEND_INTEGRATION.md](./BACKEND_INTEGRATION.md).
-
-## Checks
-
-```powershell
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-## Preview deployment
-
-The current target is Vercel for this Next.js frontend, with the project root set to `frontend`. The current architecture pairs it with the Express API and PostgreSQL hosted on Railway and Paystack for payments. Store frontend-only public configuration in Vercel environment variables; keep database URLs and Paystack secret keys only in the Railway backend environment. Never use a `NEXT_PUBLIC_` variable for a secret. Keep the existing production project and custom domain pointed at the root prototype until the PRD scope, backend integration and security review are complete and production cutover is explicitly approved.
+The API URL and site key are public configuration. Keep the database URL, Turnstile secret, and Resend API key in the Railway API environment only. No payment is taken on the site at launch; Paystack remains deferred.
