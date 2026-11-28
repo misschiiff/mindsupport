@@ -118,6 +118,6 @@ export function BookingForm() {
     </section>
 
     {error && <p role="alert" className="form-error">{error}</p>}
-    <div className="booking-step-actions">{step > 1 && <button className="button button-outline" type="button" onClick={goBack} disabled={isSubmitting}>Back</button>}<button className="button button-primary form-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving preview…" : step === TOTAL_STEPS ? "Request a free call" : "Continue"} {!isSubmitting && <Icon name="arrow"/>}</button></div>
+    <div className="booking-step-actions">{step > 1 && <button className="button button-outline" type="button" onClick={goBack} disabled={isSubmitting}>Back</button>}<button className="button button-primary form-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Sending securely…" : step === TOTAL_STEPS ? "Request a free call" : "Continue"} {!isSubmitting && <Icon name="arrow"/>}</button></div>
   </form>;
 }
