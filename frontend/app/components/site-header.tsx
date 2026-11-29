@@ -32,8 +32,8 @@ export function SiteHeader() {
 
   return <header className="site-header">
     <Link className="brand" href="/" aria-label="Mindsupport home" onClick={beginNavigation}><Image src="/mindsupport-logo.png" alt="mindsupport" width={600} height={200} priority /></Link>
-    <nav className="desktop-nav" aria-label="Main navigation"><Link href="/reflections" onClick={beginNavigation}>Reflections</Link><Link href="/say" onClick={beginNavigation}>Anonymous messages</Link><Link href="/#approach" onClick={beginNavigation}>About us</Link></nav>
+    <nav className="desktop-nav" aria-label="Main navigation"><Link href="/" onClick={beginNavigation}>Home</Link><Link href="/#approach" onClick={beginNavigation}>Our approach</Link><Link href="/#faq" onClick={beginNavigation}>FAQs</Link><Link href="/reflections" onClick={beginNavigation}>Reflections</Link><Link href="/say" onClick={beginNavigation}>Anonymous messages</Link></nav>
     <div className="header-actions"><Link className="header-cta header-cta-outline" href="/say" onClick={beginNavigation}><Icon name="message" size={17}/> Anonymous Message</Link><Link className="header-cta" href="/book" onClick={beginNavigation}>Book a free call</Link></div>
-    <details className="mobile-menu" ref={menu}><summary aria-label="Open navigation"><span></span><span></span><span></span></summary><nav aria-label="Mobile navigation" onClick={closeMenu}><Link href="/reflections" onClick={beginNavigation}>Reflections</Link><Link href="/say" onClick={beginNavigation}>Anonymous messages</Link><Link href="/#approach" onClick={beginNavigation}>About us</Link></nav></details>
+    <details className="mobile-menu" ref={menu}><summary aria-label="Open navigation"><span></span><span></span><span></span></summary><nav aria-label="Mobile navigation" onClick={closeMenu}><Link href="/" onClick={beginNavigation}>Home</Link><Link href="/#approach" onClick={beginNavigation}>Our approach</Link><Link href="/#faq" onClick={beginNavigation}>FAQs</Link><Link href="/reflections" onClick={beginNavigation}>Reflections</Link><Link href="/say" onClick={beginNavigation}>Anonymous messages</Link></nav></details>
   </header>;
 }
