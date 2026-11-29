@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
 type TurnstileInstance = {
   render: (element: HTMLElement, options: {
     sitekey: string;
+    action: string;
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
@@ -21,7 +22,7 @@ declare global {
 
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-export function TurnstileWidget({ onToken, resetKey = 0 }: { onToken: (token: string) => void; resetKey?: number }) {
+export function TurnstileWidget({ action, onToken, resetKey = 0 }: { action: string; onToken: (token: string) => void; resetKey?: number }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -29,12 +30,13 @@ export function TurnstileWidget({ onToken, resetKey = 0 }: { onToken: (token: st
     if (!siteKey || !container.current || !window.turnstile || widgetId.current) return;
     widgetId.current = window.turnstile.render(container.current, {
       sitekey: siteKey,
+      action,
       callback: onToken,
       "expired-callback": () => onToken(""),
       "error-callback": () => onToken(""),
       theme: "light",
     });
-  }, [onToken]);
+  }, [action, onToken]);
 
   useEffect(() => {
     if (resetKey > 0 && widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);

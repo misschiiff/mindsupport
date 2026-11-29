@@ -46,7 +46,7 @@ export function MessageForm({ source = "Anonymous website" }: { source?: string 
     <textarea id="message" name="message" rows={7} maxLength={2000} required placeholder="You can start with a feeling, a question, or simply: I’m not sure where to begin…"/>
     <p className="message-helper">Please don’t include names or details that could identify you or someone else.</p>
     <label className="consent message-consent"><input type="checkbox" name="publish" required/><span>I understand my anonymous message may be shared publicly to encourage others.</span></label>
-    <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
+    <TurnstileWidget action="anonymous_message" onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
     {error && <p role="alert" className="form-error">{error}</p>}
     <button className="button button-light form-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Sending securely…" : "Send anonymous message"} {!isSubmitting && <Icon name="arrow"/>}</button>
     <p className="form-privacy"><Icon name="shield" size={16}/> Your message is stored without your name, email address, or IP address. Subscriber sign-ups are stored separately.</p>

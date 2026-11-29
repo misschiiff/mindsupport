@@ -73,7 +73,7 @@ export function SessionsBooking() {
       <label className="field-label" htmlFor="session-availability">When are you usually available?</label><select id="session-availability" name="availability" defaultValue="Flexible"><option>Weekday mornings</option><option>Weekday afternoons</option><option>Weekday evenings</option><option>Weekends</option><option>Flexible</option></select>
       <label className="field-label" htmlFor="session-day">A day that tends to work <span>Optional</span></label><select id="session-day" name="preferredDay" defaultValue=""><option value="">No preference</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select>
       <label className="consent"><input name="contactConsent" type="checkbox" required/><span>I agree that Mindsupport may use my contact details to respond to this request.</span></label>
-      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
+      <TurnstileWidget action="direct_session" onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button type="submit" className="button button-primary" disabled={isSubmitting}>{isSubmitting ? "Sending request…" : "Request this session"} {!isSubmitting && <Icon name="arrow"/>}</button>
       <p className="form-privacy"><Icon name="shield" size={16}/> Your request is sent securely to Mindsupport. No payment is taken here. The team will contact you before a session is confirmed.</p>

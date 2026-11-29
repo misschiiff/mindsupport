@@ -24,7 +24,7 @@ const freeCallSchema = z.object({
   preferredDay: z.enum(["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]).optional(),
   circumstances: z.array(z.enum(circumstanceOptions)).max(circumstanceOptions.length).default([]),
   contactConsent: z.literal(true),
-  turnstileToken: z.string().max(4096).default(""),
+  turnstileToken: z.string().max(2048).default(""),
   website: z.string().max(300).default(""),
 }).strict();
 
@@ -37,7 +37,7 @@ const sessionSchema = z.object({
   availability: z.enum(["Weekday mornings", "Weekday afternoons", "Weekday evenings", "Weekends", "Flexible"]),
   preferredDay: z.enum(["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]).optional(),
   contactConsent: z.literal(true),
-  turnstileToken: z.string().max(4096).default(""),
+  turnstileToken: z.string().max(2048).default(""),
   website: z.string().max(300).default(""),
 }).strict();
 
@@ -45,7 +45,7 @@ const messageSchema = z.object({
   text: z.string().trim().min(1).max(2000),
   publishConsent: z.literal(true),
   source: z.string().trim().max(80).default("Anonymous website"),
-  turnstileToken: z.string().max(4096).default(""),
+  turnstileToken: z.string().max(2048).default(""),
   website: z.string().max(300).default(""),
 }).strict();
 
@@ -53,7 +53,7 @@ const subscriberSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   consent: z.literal(true),
   source: z.enum(["reflections_post_submit", "reflections_feed"]).default("reflections_feed"),
-  turnstileToken: z.string().max(4096).default(""),
+  turnstileToken: z.string().max(2048).default(""),
   website: z.string().max(300).default(""),
 }).strict();
 
@@ -154,7 +154,7 @@ export async function idempotentMutation(
   }
 }
 
-async function verifyTurnstile(request: Request, token: string) {
+async function verifyTurnstile(request: Request, token: string, expectedAction: string) {
   const secret = process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
   if (!secret) {
     if (process.env.NODE_ENV !== "production") return;
@@ -163,7 +163,7 @@ async function verifyTurnstile(request: Request, token: string) {
   if (!token) throw fail(400, "Please complete the security check and try again.");
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
+  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
@@ -173,7 +173,7 @@ async function verifyTurnstile(request: Request, token: string) {
     });
     if (!response.ok) throw fail(503, "The security check is temporarily unavailable. Please try again.");
     const result = await response.json() as { success?: boolean; hostname?: string; action?: string };
-    if (!result.success) throw fail(400, "The security check expired. Please try again.");
+    if (!result.success || result.action !== expectedAction) throw fail(400, "The security check expired. Please try again.");
     const expectedHostname = process.env.FRONTEND_ORIGIN ? new URL(process.env.FRONTEND_ORIGIN).hostname : "";
     if (!expectedHostname || result.hostname !== expectedHostname) throw fail(400, "The security check could not be verified for this site.");
   } catch (error) {
@@ -208,7 +208,7 @@ export function createPublicRouter(cookieConfig: {
       if (!parsed.success) throw fail(400, "Check the required details and try again.");
       const input = parsed.data;
       if (hiddenTrap(request, response)) return;
-      await verifyTurnstile(request, input.turnstileToken);
+      await verifyTurnstile(request, input.turnstileToken, "free_call");
       const result = await idempotentMutation(request, "public.free-call", input, async (tx) => {
         const now = new Date();
         const lead = await tx.lead.create({ data: {
@@ -242,7 +242,7 @@ export function createPublicRouter(cookieConfig: {
       if (!parsed.success) throw fail(400, "Check the required details and try again.");
       const input = parsed.data;
       if (hiddenTrap(request, response)) return;
-      await verifyTurnstile(request, input.turnstileToken);
+      await verifyTurnstile(request, input.turnstileToken, "direct_session");
       const tier = sessionOptions[input.tier];
       const result = await idempotentMutation(request, "public.direct-session", input, async (tx) => {
         const now = new Date();
@@ -277,7 +277,7 @@ export function createPublicRouter(cookieConfig: {
       if (!parsed.success) throw fail(400, "Write a message and confirm the sharing consent.");
       const input = parsed.data;
       if (hiddenTrap(request, response)) return;
-      await verifyTurnstile(request, input.turnstileToken);
+      await verifyTurnstile(request, input.turnstileToken, "anonymous_message");
       const result = await idempotentMutation(request, "public.anonymous-message", input, async (tx) => {
         const now = new Date();
         const message = await tx.anonymousMessage.create({ data: {
@@ -299,7 +299,7 @@ export function createPublicRouter(cookieConfig: {
       if (!parsed.success) throw fail(400, "Enter a valid email and confirm the opt-in.");
       const input = parsed.data;
       if (hiddenTrap(request, response)) return;
-      await verifyTurnstile(request, input.turnstileToken);
+      await verifyTurnstile(request, input.turnstileToken, "subscriber_signup");
       const result = await idempotentMutation(request, "public.reflections-subscriber", input, async (tx) => {
         const now = new Date();
         const subscriber = await tx.subscriber.upsert({

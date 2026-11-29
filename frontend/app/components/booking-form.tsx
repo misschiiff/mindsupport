@@ -113,7 +113,7 @@ export function BookingForm() {
 
       <label className="consent"><input type="checkbox" name="consent" required/><span>I agree that Mindsupport may use my name and email to respond to this request.</span></label>
       <p className="form-privacy"><Icon name="shield" size={16}/> Your contact details and optional circumstances are stored with your request so the team can follow up. They are not part of anonymous messages.</p>
-      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey}/>
+      <TurnstileWidget action="free_call" onToken={setTurnstileToken} resetKey={turnstileResetKey}/>
       <HoneypotField/>
     </section>
 

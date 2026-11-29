@@ -50,7 +50,7 @@ export function SubscriberSignup({ variant = "card" }: { variant?: "card" | "inl
         <label className="sr-only" htmlFor={`subscriber-email-${variant}`}>Email address</label>
         <div className="subscriber-input-row"><input id={`subscriber-email-${variant}`} name="subscriber-email" type="email" autoComplete="email" maxLength={254} placeholder="Your email address" required/><button className="button button-primary" type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : "Send me quiet insights"} {!isSubmitting && <Icon name="arrow" size={16}/>}</button></div>
         <label className="subscriber-consent"><input name="subscriber-consent" type="checkbox" required/><span>I agree to receive occasional Mindsupport insights by email.</span></label>
-        <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
+        <TurnstileWidget action="subscriber_signup" onToken={setTurnstileToken} resetKey={turnstileResetKey}/><HoneypotField/>
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
       <small>No spam. Just quiet, grounded insights. Unsubscribe anytime.</small>
