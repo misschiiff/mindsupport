@@ -34,6 +34,10 @@ const frontendOrigin = new URL(env.FRONTEND_ORIGIN).origin;
 const frontendUrl = new URL(frontendOrigin);
 const frontendHostname = frontendUrl.hostname;
 const frontendOrigins = new Set([frontendOrigin]);
+if (env.NODE_ENV === "production") {
+  frontendOrigins.add("https://mindsupporthq.com");
+  frontendOrigins.add("https://www.mindsupporthq.com");
+}
 if (frontendHostname.startsWith("www.")) {
   frontendOrigins.add(`${frontendUrl.protocol}//${frontendHostname.slice(4)}${frontendUrl.port ? `:${frontendUrl.port}` : ""}`);
 } else {
