@@ -180,10 +180,8 @@ async function verifyTurnstile(request: Request, token: string, expectedAction: 
     // reports the hostname that the visitor actually used, so accept that pair.
     if (configuredHostname?.startsWith("www.")) allowedHostnames.add(configuredHostname.slice(4));
     else if (configuredHostname) allowedHostnames.add(`www.${configuredHostname}`);
-    if (process.env.NODE_ENV === "production") {
-      allowedHostnames.add("mindsupporthq.com");
-      allowedHostnames.add("www.mindsupporthq.com");
-    }
+    allowedHostnames.add("mindsupporthq.com");
+    allowedHostnames.add("www.mindsupporthq.com");
     if (!result.hostname || !allowedHostnames.has(result.hostname)) throw fail(400, "The security check could not be verified for this site.");
   } catch (error) {
     if (error && typeof error === "object" && "status" in error) throw error;
