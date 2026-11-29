@@ -14,7 +14,8 @@
     "db:validate": "prisma validate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "admin:create": "tsx src/create-admin.ts"
+    "admin:create": "tsx src/create-admin.ts",
+    "admin:recover": "tsx src/recover-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

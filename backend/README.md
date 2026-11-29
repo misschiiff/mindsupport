@@ -11,7 +11,7 @@ This is the backend for the lead-capture launch. Vercel hosts the Next.js fronte
 - Public request endpoints at `/api/public/free-call`, `/api/public/sessions`, `/api/public/messages`, `/api/public/subscribers`, `/api/public/reflections`, and `/api/public/reflections/:id/like`. They validate input, use idempotency keys, rate limits and honeypot checks, and verify Turnstile in production. Anonymous messages contain no contact or IP field.
 - Checked-in SQL migrations and a Prisma deploy command. The migrations have not been applied to Railway. The local `DATABASE_URL` currently fails Prisma's PostgreSQL URL validation, so do not run migrations from this machine until its target is confirmed.
 - Staff login/logout/session inspection endpoints under `/api/auth`, opaque database-backed sessions, HttpOnly cookies, hashed session tokens, scrypt password hashes, persistent per-account lockout, allow-listed staff roles, and audit events.
-- One-time staff bootstrap command (`pnpm admin:create`). There is no public staff registration or password reset flow.
+- One-time staff bootstrap (`pnpm admin:create`) and private recovery (`pnpm admin:recover`) commands. There is no public staff registration or public password-reset endpoint.
 - Environment variable example only. No credentials or production database are configured.
 
 ## Local setup
@@ -21,7 +21,7 @@ This is the backend for the lead-capture launch. Vercel hosts the Next.js fronte
 3. Generate Prisma Client with `pnpm db:generate`.
 4. Validate schema with `pnpm db:validate`.
 5. Apply migrations to the local development database with `pnpm db:migrate:dev`; use `pnpm db:migrate:deploy` for the checked-in migration.
-6. Set `ADMIN_BOOTSTRAP_EMAIL` and a unique `ADMIN_BOOTSTRAP_PASSWORD` in the private local `.env`, then run `pnpm admin:create` once.
+6. Set `ADMIN_BOOTSTRAP_EMAIL` and a unique `ADMIN_BOOTSTRAP_PASSWORD` in the private local `.env`, then run `pnpm admin:create` once. For a lost password, use `pnpm admin:recover` with `ADMIN_RECOVERY_EMAIL` and `ADMIN_RECOVERY_PASSWORD`; this also creates the first account if it does not exist.
 7. Start the API with `pnpm dev`. `/health` checks process liveness; `/ready` also verifies the database connection.
 
 ## Work not yet implemented
@@ -38,5 +38,6 @@ The public visitor forms and protected management workspace now have API routes 
 - Generating a Railway domain exposes the API publicly; it does not create tables. The Prisma pre-deploy migration creates tables. The API exposes health/readiness, staff auth, public form/reflection routes, and staff-authorized workspace routes. Payment links and actual payment verification are deliberately disabled until Paystack is configured.
 - The example reserves configuration for Cloudflare Turnstile, Resend email and the Google Apps Script paid ledger. Integrations other than the standalone payment signature verifier are not live yet.
 - Use a one-time private Railway command/job with `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` to create the first staff account after migrations. Remove/unset bootstrap values immediately afterward. The script refuses to overwrite an existing account.
+- If staff sign-in credentials need recovery, temporarily set `ADMIN_RECOVERY_EMAIL` and `ADMIN_RECOVERY_PASSWORD` in the Railway API service variables and run `pnpm admin:recover` once in that service's environment. It creates the account if absent, otherwise replaces its password, clears lockout counters, revokes existing sessions, and writes an audit event. It refuses inactive accounts. Remove/unset both recovery variables immediately afterward. Never run this against an unverified database or from a local `.env` containing unresolved Railway references.
 
 Before implementing slot selection, confirm actual clinician availability, timezone, slot duration/overlap rules, and how any session credits expire. The schema intentionally treats slots as explicit rows so the booking transaction can atomically claim one slot; no public availability is invented here.
