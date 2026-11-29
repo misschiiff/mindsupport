@@ -4,7 +4,7 @@ This is the backend for the lead-capture launch. Vercel hosts the Next.js fronte
 
 ## Current scope
 
-- Express API process with Helmet, bounded JSON bodies, strict CORS and mutation-origin checks, API/auth rate limits, liveness health, and DB-aware readiness routes.
+- Express API process with Helmet, bounded JSON bodies, strict CORS and mutation-origin checks, API/auth rate limits, liveness health, and DB-aware readiness routes. Behind Railway's public ingress, the production default trusts exactly one proxy hop so rate limiting can process forwarded visitor addresses.
 - Prisma/PostgreSQL data model for leads, slots, non-financial session requests, future payment attempts, idempotency records, anonymous messages, separate subscribers, reflection likes, staff sessions and audit events.
 - A standalone Paystack signature-verification helper with tests for raw-body integrity, stale timestamps, key rotation, and the legacy signature format. It is not connected to a webhook route yet.
 - A matching Google Apps Script HMAC signer/delivery helper at `src/google-apps-script.ts`. It is not wired to routes or an outbox yet; source and deployment instructions are in `../integrations/google-apps-script/`.

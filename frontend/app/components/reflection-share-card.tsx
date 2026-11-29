@@ -3,7 +3,10 @@
 import { useRef, useState } from "react";
 import { Icon } from "./ui-icon";
 
-export function downloadReflectionImage(text: string, label: string) {
+export async function downloadReflectionImage(text: string, label: string) {
+  const brandLogo = new Image();
+  brandLogo.src = "/mindsupport-logo.png";
+  await brandLogo.decode();
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is unavailable");
@@ -15,9 +18,10 @@ export function downloadReflectionImage(text: string, label: string) {
   context.scale(scale, scale);
   context.fillStyle = "#fbf6e5";
   context.fillRect(0, 0, width, height);
+  context.drawImage(brandLogo, 84, 42, 224, 117);
   context.fillStyle = "#0c6b04";
-  context.font = "700 22px Manrope, Arial, sans-serif";
-  context.fillText("MINDSUPPORT · REFLECTIONS", 84, 106);
+  context.font = "700 18px Manrope, Arial, sans-serif";
+  context.fillText("REFLECTIONS", 84, 174);
   context.fillStyle = "#253122";
   const words = text.trim().split(/\s+/);
   const maxLines = 6;
@@ -56,7 +60,9 @@ export function downloadReflectionImage(text: string, label: string) {
   const link = document.createElement("a");
   link.download = `mindsupport-reflection-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   link.href = canvas.toDataURL("image/png");
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 }
 
 export function ReflectionShareCard({ text, label }: { text: string; label: string }) {
@@ -67,12 +73,12 @@ export function ReflectionShareCard({ text, label }: { text: string; label: stri
     const card = cardRef.current;
     if (!card) return;
     try {
-      downloadReflectionImage(text, label);
+      await downloadReflectionImage(text, label);
       setNotice("Reflection card downloaded.");
     } catch {
       setNotice("The preview could not create this image. Please try again.");
     }
   }
 
-  return <div className="reflection-share-tools"><div className="reflection-share-card" ref={cardRef}><span className="section-label">MINDSUPPORT · REFLECTIONS</span><p>“{text}”</p><div><span>Shared with care</span><b>mindsupport</b></div></div><button type="button" className="manager-action manager-action-secondary" onClick={() => void download()}><Icon name="spark" size={15}/> Download share card</button>{notice && <small role="status">{notice}</small>}</div>;
+  return <div className="reflection-share-tools"><div className="reflection-share-card" ref={cardRef}><div className="reflection-share-brand"><img src="/mindsupport-logo.png" alt="Mindsupport"/><span>REFLECTIONS</span></div><p>“{text}”</p><div><span>Shared with care</span><b>Mindsupport Psychotherapy Ltd</b></div></div><button type="button" className="manager-action manager-action-secondary" onClick={() => void download()}><Icon name="spark" size={15}/> Download share card</button>{notice && <small role="status">{notice}</small>}</div>;
 }

@@ -174,8 +174,13 @@ async function verifyTurnstile(request: Request, token: string, expectedAction: 
     if (!response.ok) throw fail(503, "The security check is temporarily unavailable. Please try again.");
     const result = await response.json() as { success?: boolean; hostname?: string; action?: string };
     if (!result.success || result.action !== expectedAction) throw fail(400, "The security check expired. Please try again.");
-    const expectedHostname = process.env.FRONTEND_ORIGIN ? new URL(process.env.FRONTEND_ORIGIN).hostname : "";
-    if (!expectedHostname || result.hostname !== expectedHostname) throw fail(400, "The security check could not be verified for this site.");
+    const configuredHostname = process.env.FRONTEND_ORIGIN ? new URL(process.env.FRONTEND_ORIGIN).hostname : "";
+    const allowedHostnames = new Set(configuredHostname ? [configuredHostname] : []);
+    // The public site is reachable at both the apex and www hostnames. Turnstile
+    // reports the hostname that the visitor actually used, so accept that pair.
+    if (configuredHostname?.startsWith("www.")) allowedHostnames.add(configuredHostname.slice(4));
+    else if (configuredHostname) allowedHostnames.add(`www.${configuredHostname}`);
+    if (!result.hostname || !allowedHostnames.has(result.hostname)) throw fail(400, "The security check could not be verified for this site.");
   } catch (error) {
     if (error && typeof error === "object" && "status" in error) throw error;
     throw fail(503, "The security check is temporarily unavailable. Please try again.");
@@ -399,9 +404,15 @@ function reflectionVisitorHash(token: string, messageId: string) {
   return createHash("sha256").update(`${token}:${messageId}`).digest("hex");
 }
 
-export function publicApiErrorHandler(error: unknown, _request: Request, response: Response) {
+export function publicApiErrorHandler(error: unknown, request: Request, response: Response) {
   const status = error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : 500;
-  if (status >= 500) console.error("Public API request failed");
+  const requestId = randomBytes(12).toString("hex");
+  response.setHeader("x-request-id", requestId);
+  if (status >= 500) {
+    const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : undefined;
+    const safeError = { name: error instanceof Error ? error.name : "UnknownError", ...(code ? { code } : {}) };
+    console.error("Public API request failed", { requestId, method: request.method, path: request.path, ...safeError });
+  }
   const message = error instanceof Error && status < 500 ? error.message : "An unexpected error occurred. Please try again later.";
-  return response.status(status).json({ error: message });
+  return response.status(status).json({ error: message, ...(status >= 500 ? { requestId } : {}) });
 }

@@ -25,7 +25,8 @@ export async function postPublicApi(path: string, payload: Record<string, unknow
   const result = await response.json().catch(() => ({})) as ApiResult;
   if (!response.ok || result.ok !== true) {
     const message = typeof result.error === "string" ? result.error : "We couldn’t submit your request. Please try again.";
-    throw new Error(message);
+    const reference = typeof result.requestId === "string" ? ` Reference: ${result.requestId}.` : "";
+    throw new Error(`${message}${reference}`);
   }
   return result;
 }

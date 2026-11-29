@@ -15,7 +15,9 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   FRONTEND_ORIGIN: z.string().url(),
-  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
+  // Railway's public ingress is the one trusted HTTP proxy. Allow an explicit
+  // override for local/self-hosted deployments with a different proxy chain.
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(3).optional(),
   SESSION_COOKIE_NAME: z.string().min(1).default("ms_admin_session"),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(12).default(8),
   COOKIE_SECURE: z.enum(["true", "false"]).default("false"),
@@ -23,6 +25,9 @@ const envSchema = z.object({
 });
 
 const env = envSchema.parse(process.env);
+const trustedProxyHops = env.NODE_ENV === "production"
+  ? Math.max(1, env.TRUSTED_PROXY_HOPS ?? 1)
+  : env.TRUSTED_PROXY_HOPS ?? 0;
 if (env.COOKIE_SAME_SITE === "none" && env.COOKIE_SECURE !== "true") throw new Error("COOKIE_SAME_SITE=none requires COOKIE_SECURE=true.");
 if (env.NODE_ENV === "production" && env.COOKIE_SECURE !== "true") throw new Error("COOKIE_SECURE=true is required in production.");
 const frontendOrigin = new URL(env.FRONTEND_ORIGIN).origin;
@@ -36,7 +41,7 @@ if (frontendHostname.startsWith("www.")) {
 }
 const app = express();
 app.disable("x-powered-by");
-if (env.TRUSTED_PROXY_HOPS > 0) app.set("trust proxy", env.TRUSTED_PROXY_HOPS);
+if (trustedProxyHops > 0) app.set("trust proxy", trustedProxyHops);
 app.use(helmet());
 app.use(cors({
   origin: (origin, callback) => callback(null, origin && frontendOrigins.has(origin) ? origin : false),
