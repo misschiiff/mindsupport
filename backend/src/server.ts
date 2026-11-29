@@ -26,19 +26,27 @@ const env = envSchema.parse(process.env);
 if (env.COOKIE_SAME_SITE === "none" && env.COOKIE_SECURE !== "true") throw new Error("COOKIE_SAME_SITE=none requires COOKIE_SECURE=true.");
 if (env.NODE_ENV === "production" && env.COOKIE_SECURE !== "true") throw new Error("COOKIE_SECURE=true is required in production.");
 const frontendOrigin = new URL(env.FRONTEND_ORIGIN).origin;
+const frontendUrl = new URL(frontendOrigin);
+const frontendHostname = frontendUrl.hostname;
+const frontendOrigins = new Set([frontendOrigin]);
+if (frontendHostname.startsWith("www.")) {
+  frontendOrigins.add(`${frontendUrl.protocol}//${frontendHostname.slice(4)}${frontendUrl.port ? `:${frontendUrl.port}` : ""}`);
+} else {
+  frontendOrigins.add(`${frontendUrl.protocol}//www.${frontendHostname}${frontendUrl.port ? `:${frontendUrl.port}` : ""}`);
+}
 const app = express();
 app.disable("x-powered-by");
 if (env.TRUSTED_PROXY_HOPS > 0) app.set("trust proxy", env.TRUSTED_PROXY_HOPS);
 app.use(helmet());
 app.use(cors({
-  origin: frontendOrigin,
+  origin: (origin, callback) => callback(null, origin && frontendOrigins.has(origin) ? origin : false),
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-Turnstile-Token", "X-CSRF-Token"],
   maxAge: 600,
 }));
 app.use("/api", (request, response, next) => {
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method) && request.get("origin") !== frontendOrigin) {
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method) && !frontendOrigins.has(request.get("origin") ?? "")) {
     return response.status(403).json({ error: "Request origin is not allowed." });
   }
   return next();
