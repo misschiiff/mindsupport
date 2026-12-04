@@ -113,3 +113,13 @@ body.is-navigating:after{content:'';position:fixed;z-index:100;top:0;left:0;widt
 
 .intro-section .help-label{justify-content:center}.intro-link{margin-top:30px}.message-band>div:first-child>.button{margin-top:20px}
  .field-hint{display:block;margin-top:-10px;margin-bottom:12px;color:var(--muted);font-size:12px;line-height:1.5}
+/* A hard refresh renders /say as a standalone route, without the intercepted sheet or green home section behind it. Keep that view on the same light message-form palette. */
+.subpage.message-page{background:radial-gradient(ellipse at 80% 15%,#f3efd9,transparent 45%),var(--paper);color:var(--ink)}
+.subpage.message-page .message-intro .section-label{color:var(--green)}
+.subpage.message-page .message-intro h1{color:var(--ink)}
+.subpage.message-page .message-intro>p{color:var(--muted)}
+.subpage.message-page .message-form{background:#fffdf9;border-color:#ece9db;color:var(--ink);backdrop-filter:none;box-shadow:0 18px 55px #28381b0c}
+.subpage.message-page .message-form .field-label{color:var(--ink)}
+.subpage.message-page .message-helper,.subpage.message-page .message-form .form-privacy{color:var(--muted)}
+.subpage.message-page .message-consent{color:#4c5845}
+.route-sheet-content>main.subpage.message-page{background:transparent}
