@@ -16,12 +16,16 @@ Run the frontend from `frontend/` with `pnpm install` and `pnpm dev`. Run the AP
 
 The site captures free-call requests, session requests, anonymous messages, and reflection subscriptions. Staff manage records through the authenticated manager area. Session requests are not confirmed until staff agree the details with the visitor. **The site does not take payments at launch.** Paystack code is reserved for a later phase. Lead export is a CSV that staff can open in Google Sheets.
 
-## Deployment checklist
+## Current completion status
+
+The owner has confirmed that live public forms submit successfully, reflections can be reviewed and published, manager sign-in works, and leads can be exported. See [`frontend/WORK_IN_PROGRESS.md`](frontend/WORK_IN_PROGRESS.md) for the reconciled completion tracker, deployment items, and remaining provider connections. That tracker is the current status source; older integration notes may describe an earlier setup stage.
+
+## Deployment configuration
 
 1. Railway API service: root `/backend`; build `pnpm build`; pre-deploy `pnpm db:migrate:deploy`; start `pnpm start`.
 2. Keep PostgreSQL private and set the API's `DATABASE_URL` to a Railway private reference variable.
 3. Vercel project: root `/frontend`; set the public API origin and Turnstile site key in Vercel; keep secrets in Railway only.
 4. Configure the production domain to the Vercel frontend through Cloudflare, and configure the API custom domain through Cloudflare to Railway.
-5. Verify the migration, `/health`, `/ready`, staff sign-in, Turnstile, email delivery, and form submissions before announcing the live site.
+5. After code updates, verify `/health`, `/ready`, staff sign-in, Turnstile, email delivery, manager edits, and form submissions on the production domain.
 
 See `backend/README.md`, `frontend/README.md`, and `frontend/BACKEND_INTEGRATION.md` for implementation details.

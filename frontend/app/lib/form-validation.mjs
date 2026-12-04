@@ -1,6 +1,7 @@
 export function validateBooking(values) {
   if (!String(values.name ?? "").trim()) return "Please add the name you’d like us to use.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(values.email ?? ""))) return "Please enter a valid email address.";
+  if (!/[0-9]{7,}/.test(String(values.phone ?? ""))) return "Please enter a phone number we can reach you on to arrange your call.";
   if (!["online", "in-person", "either"].includes(values.format)) return "Choose online, in person, or either.";
   if (!String(values.availability ?? "").trim()) return "Choose a time of day that works for you.";
   if (!values.consent) return "Please confirm we can use these details to follow up.";

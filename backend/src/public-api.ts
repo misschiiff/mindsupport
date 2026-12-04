@@ -6,7 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
 
 const sessionOptions = {
-  "15-minute": { service: "15-minute introductory call", durationMinutes: 15 },
+  "50-minute": { service: "50-minute session", durationMinutes: 50 },
   "2-hour": { service: "2-hour session", durationMinutes: 120 },
   "5-hour": { service: "5-hour session", durationMinutes: 300 },
 } as const;
@@ -19,6 +19,7 @@ const circumstanceOptions = [
 const freeCallSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().email().max(254),
+  phone: z.string().trim().min(7).max(40).regex(/[0-9]{7,}/, "Enter a reachable phone number."),
   format: z.enum(["online", "in-person", "either"]),
   availability: z.enum(["Weekday mornings", "Weekday afternoons", "Weekday evenings", "Weekends", "Flexible"]),
   preferredDay: z.enum(["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]).optional(),
@@ -31,8 +32,8 @@ const freeCallSchema = z.object({
 const sessionSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().email().max(254),
-  phone: z.string().trim().max(40).default(""),
-  tier: z.enum(["15-minute", "2-hour", "5-hour"]),
+  phone: z.string().trim().min(7).max(40).regex(/[0-9]{7,}/, "Enter a reachable phone number."),
+  tier: z.enum(["50-minute", "2-hour", "5-hour"]),
   format: z.enum(["online", "in-person", "either"]),
   availability: z.enum(["Weekday mornings", "Weekday afternoons", "Weekday evenings", "Weekends", "Flexible"]),
   preferredDay: z.enum(["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]).optional(),
@@ -221,6 +222,7 @@ export function createPublicRouter(cookieConfig: {
         const lead = await tx.lead.create({ data: {
           name: input.name,
           email: input.email,
+          phone: input.phone,
           source: "Free call request",
           preferredFormat: input.format,
           availability: input.availability,

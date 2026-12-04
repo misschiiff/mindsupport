@@ -1,17 +1,26 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export function RouteSheet({ title, children, onClose }: { title: string; children: ReactNode; onClose?: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [closing, setClosing] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    // Parallel route sheets can be reused by Next between intercepted visits.
+    // A previous close animation must never carry over to a newly active path.
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+    setClosing(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -27,10 +36,20 @@ export function RouteSheet({ title, children, onClose }: { title: string; childr
         return;
       }
     };
+    const handleNavigation = () => {
+      // The header stays available above the sheet. If someone reopens or
+      // switches pages during the exit animation, cancel the delayed history
+      // back so it cannot close the newly opened route.
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+      setClosing(false);
+    };
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("mindsupport:navigation", handleNavigation);
     return () => {
       document.body.style.overflow = oldOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("mindsupport:navigation", handleNavigation);
       if (closeTimer.current) clearTimeout(closeTimer.current);
       if (previousFocus.current?.isConnected) previousFocus.current.focus();
     };

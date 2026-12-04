@@ -13,6 +13,7 @@ export function SiteHeader() {
   const closeMenu = () => menu.current?.removeAttribute("open");
   const beginNavigation = (event: MouseEvent<HTMLAnchorElement>) => {
     closeMenu();
+    window.dispatchEvent(new Event("mindsupport:navigation"));
     const destination = new URL(event.currentTarget.href);
     if (destination.origin !== window.location.origin || destination.pathname === window.location.pathname) return;
     document.body.classList.add("is-navigating");

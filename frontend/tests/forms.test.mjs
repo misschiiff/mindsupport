@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateAnonymousMessage, validateBooking, validateBookingStep } from "../app/lib/form-validation.mjs";
 
-const validBooking = { name: "Jamie", email: "jamie@example.com", format: "online", availability: "Weekday evenings", consent: "on" };
+const validBooking = { name: "Jamie", email: "jamie@example.com", phone: "+2348012345678", format: "online", availability: "Weekday evenings", consent: "on" };
 
 test("valid booking request passes with each supported meeting format", () => {
   for (const format of ["online", "in-person", "either"]) {

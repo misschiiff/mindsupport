@@ -13,6 +13,13 @@ const manualLeadSchema = z.object({
   contactConsent: z.literal(true),
 }).strict();
 
+const leadUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().toLowerCase().email().max(254),
+  phone: z.string().trim().max(40).optional().default(""),
+  source: z.string().trim().min(1).max(80),
+}).strict();
+
 const followUpEmailSchema = z.object({
   subject: z.string().trim().min(1).max(160),
   textBody: z.string().trim().min(1).max(4000),
@@ -20,11 +27,12 @@ const followUpEmailSchema = z.object({
 
 const manualBookingSchema = z.object({
   leadId: z.string().uuid(),
-  tier: z.enum(["15-minute", "2-hour", "5-hour"]),
+  tier: z.enum(["15-minute", "50-minute", "2-hour", "5-hour"]),
 }).strict();
 
 const bookingUpdateSchema = z.object({
-  status: z.enum(["NEEDS_SCHEDULING", "CONFIRMED", "CANCELLED"]),
+  status: z.enum(["REQUESTED", "NEEDS_SCHEDULING", "CONFIRMED", "CANCELLED"]).optional(),
+  tier: z.enum(["15-minute", "50-minute", "2-hour", "5-hour"]).optional(),
   scheduledAt: z.string().datetime().optional(),
   contactedAndAgreed: z.boolean().default(false),
 }).strict();
@@ -36,6 +44,7 @@ const reviewSchema = z.object({
 
 const tiers = {
   "15-minute": { service: "15-minute introductory call", durationMinutes: 15 },
+  "50-minute": { service: "50-minute session", durationMinutes: 50 },
   "2-hour": { service: "2-hour session", durationMinutes: 120 },
   "5-hour": { service: "5-hour session", durationMinutes: 300 },
 } as const;
@@ -132,6 +141,30 @@ export function createAdminRouter(config: AuthConfig) {
     } catch (error) { return next(error); }
   });
 
+  router.get("/analytics", async (_request, response, next) => {
+    try {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const [leadCount, recentLeadCount, bookingCount, recentBookingCount, messageCount, publishedCount, subscriberCount, leadsBySource, bookingsByStatus] = await Promise.all([
+        prisma.lead.count(),
+        prisma.lead.count({ where: { createdAt: { gte: since } } }),
+        prisma.booking.count(),
+        prisma.booking.count({ where: { createdAt: { gte: since } } }),
+        prisma.anonymousMessage.count(),
+        prisma.anonymousMessage.count({ where: { status: "PUBLISHED" } }),
+        prisma.subscriber.count({ where: { unsubscribedAt: null } }),
+        prisma.lead.groupBy({ by: ["source"], _count: { _all: true }, orderBy: { _count: { source: "desc" } }, take: 10 }),
+        prisma.booking.groupBy({ by: ["status"], _count: { _all: true } }),
+      ]);
+      return response.json({
+        periodDays: 30,
+        totals: { leads: leadCount, newLeads: recentLeadCount, bookings: bookingCount, newBookings: recentBookingCount, anonymousMessages: messageCount, publishedReflections: publishedCount, subscribers: subscriberCount },
+        leadsBySource: leadsBySource.map((row) => ({ source: row.source, count: row._count._all })),
+        bookingsByStatus: bookingsByStatus.map((row) => ({ status: row.status, count: row._count._all })),
+        traffic: { connected: false },
+      });
+    } catch (error) { return next(error); }
+  });
+
   router.post("/leads", async (request, response, next) => {
     try {
       const parsed = manualLeadSchema.safeParse(request.body);
@@ -149,6 +182,33 @@ export function createAdminRouter(config: AuthConfig) {
         return { status: 201, resourceId: lead.id, body: { ok: true, id: lead.id } };
       });
       return response.status(result.status).json(result.body);
+    } catch (error) { return next(error); }
+  });
+
+  router.patch("/leads/:id", async (request, response, next) => {
+    try {
+      const leadId = z.string().uuid().safeParse(request.params.id);
+      const parsed = leadUpdateSchema.safeParse(request.body);
+      if (!leadId.success || !parsed.success) return response.status(400).json({ error: "Check the lead name, email, phone, and source." });
+      const current = await prisma.lead.findUnique({ where: { id: leadId.data }, select: { id: true, email: true, contactConsent: true } });
+      if (!current) return response.status(404).json({ error: "Lead not found." });
+      const updated = await prisma.$transaction(async (tx) => {
+        const lead = await tx.lead.update({ where: { id: leadId.data }, data: {
+          name: parsed.data.name, email: parsed.data.email, phone: parsed.data.phone || null, source: parsed.data.source,
+          ...(current.email !== parsed.data.email ? { contactConsent: false, contactConsentAt: null } : {}),
+        } });
+        if (current.email !== parsed.data.email) {
+          await tx.auditEvent.create({ data: {
+            actorId: request.staff!.id, action: "lead.email_changed_contact_permission_cleared",
+            entityType: "lead", entityId: lead.id,
+          } });
+        }
+        await tx.auditEvent.create({ data: {
+          actorId: request.staff!.id, action: "lead.updated", entityType: "lead", entityId: lead.id,
+        } });
+        return lead;
+      });
+      return response.json({ ok: true, id: updated.id });
     } catch (error) { return next(error); }
   });
 
@@ -205,7 +265,8 @@ export function createAdminRouter(config: AuthConfig) {
       const bookingId = z.string().uuid().safeParse(request.params.id);
       const parsed = bookingUpdateSchema.safeParse(request.body);
       if (!bookingId.success || !parsed.success) return response.status(400).json({ error: "Check the booking status and agreed time." });
-      if (parsed.data.status === "CONFIRMED" && (!parsed.data.scheduledAt || !parsed.data.contactedAndAgreed)) {
+      const nextStatus = parsed.data.status ?? "NEEDS_SCHEDULING";
+      if (nextStatus === "CONFIRMED" && (!parsed.data.scheduledAt || !parsed.data.contactedAndAgreed)) {
         return response.status(400).json({ error: "Contact the client and agree a time before confirming this request." });
       }
       const current = await prisma.booking.findUnique({ where: { id: bookingId.data } });
@@ -214,12 +275,17 @@ export function createAdminRouter(config: AuthConfig) {
         const booking = await tx.booking.update({
           where: { id: bookingId.data },
           data: {
-            status: parsed.data.status,
-            scheduledAt: parsed.data.status === "CONFIRMED" ? new Date(parsed.data.scheduledAt!) : null,
+            ...(parsed.data.status ? { status: nextStatus } : {}),
+            ...(parsed.data.tier ? {
+              service: tiers[parsed.data.tier].service,
+              durationMinutes: tiers[parsed.data.tier].durationMinutes,
+            } : {}),
+            ...(parsed.data.scheduledAt ? { scheduledAt: new Date(parsed.data.scheduledAt) } : {}),
+            ...(nextStatus === "CANCELLED" || (parsed.data.status && nextStatus !== "CONFIRMED" && !parsed.data.scheduledAt) ? { scheduledAt: null } : {}),
           },
         });
         await tx.auditEvent.create({ data: {
-          actorId: request.staff!.id, action: `booking.${parsed.data.status.toLowerCase()}`,
+          actorId: request.staff!.id, action: parsed.data.status ? `booking.${nextStatus.toLowerCase()}` : parsed.data.tier ? "booking.details_updated" : "booking.schedule_updated",
           entityType: "booking", entityId: booking.id,
         } });
         return booking;

@@ -31,6 +31,7 @@ export function BookingForm() {
     const validationError = validateBookingStep(step, {
       name: data.get("name"),
       email: data.get("email"),
+      phone: data.get("phone"),
       format: data.get("format"),
       availability: data.get("availability"),
       consent: data.get("consent"),
@@ -55,6 +56,7 @@ export function BookingForm() {
       await postPublicApi("free-call", {
         name: String(data.get("name") ?? "").trim(),
         email: String(data.get("email") ?? "").trim().toLowerCase(),
+        phone: String(data.get("phone") ?? "").trim(),
         format: String(data.get("format") ?? ""),
         availability: String(data.get("availability") ?? ""),
         preferredDay: String(data.get("date") ?? ""),
@@ -108,6 +110,7 @@ export function BookingForm() {
       <p className="booking-step-copy">Add your name and email so we can arrange your call.</p>
       <label className="field-label" htmlFor="name">What should we call you? <span>*</span></label><input id="name" name="name" autoComplete="name" placeholder="Your name" required/>
       <label className="field-label" htmlFor="email">Where can we reach you? <span>*</span></label><input id="email" name="email" type="email" autoComplete="email" placeholder="Email address" required/>
+      <label className="field-label" htmlFor="booking-phone">Phone number <span>*</span></label><input id="booking-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} placeholder="A number we can reach you on" required/><small className="field-hint">We’ll use this to contact you and arrange a time for your call.</small>
 
       <details className="circumstances-details"><summary>Share a little about your circumstances <span>Optional</span></summary><p>Only share what you feel comfortable sharing. This helps the team understand what support may suit you.</p><fieldset><legend>Work or study</legend>{[["Employed", "employed"], ["Self-employed", "self-employed"], ["Studying", "studying"], ["Looking for work", "looking-for-work"], ["Caring for someone", "caring"], ["Retired", "retired"]].map(([label, value]) => <label key={value}><input type="checkbox" name="circumstances" value={value}/><span>{label}</span></label>)}</fieldset><fieldset><legend>Personal circumstances</legend>{[["Single", "single"], ["Married or partnered", "partnered"], ["Widowed", "widowed"], ["Orphaned or bereaved", "orphaned-bereaved"], ["Living with a disability", "disability"]].map(([label, value]) => <label key={value}><input type="checkbox" name="circumstances" value={value}/><span>{label}</span></label>)}</fieldset><small>You can leave this section blank or choose more than one.</small></details>
 
