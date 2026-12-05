@@ -12,6 +12,7 @@ Updated 5 December 2026. This status reconciles the owner’s live review with t
 
 ## Implemented in the current source, awaiting release review
 
+- The Manager Analytics section is feature-flagged off for the live interface while its page and API implementation remain in the repository. Set `NEXT_PUBLIC_ENABLE_MANAGER_ANALYTICS=true` in the frontend deployment and rebuild when it is ready to return.
 - Lead edit, session request creation, session detail, booking edit, and follow-up email actions now use separate side sheets. The lead row is reduced to contact identity and compact accessible icon actions.
 - Reversible archive and restore controls are available for leads and bookings. Anonymous messages and subscribers have delete controls; reflection publication can be changed between public and private. A migration adds archive timestamps.
 - Database-backed analytics are implemented at `/api/admin/analytics`; traffic reporting from GA4 remains a separate provider integration.
