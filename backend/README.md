@@ -10,6 +10,7 @@ Railway runs this Express API and PostgreSQL. Vercel serves the Next.js app from
 - Staff authentication and role-protected manager APIs for creating and editing leads, creating/updating/cancelling booking requests, follow-up email queueing, message moderation, and CSV export.
 - Manager aggregate metrics for lead, booking, message, reflection, subscriber, and lead-source counts.
 - Resend outbox worker for request confirmations and staff follow-ups, with retries and delivery status records.
+- The manager exposes safe provider error codes for failed outbox messages so staff can diagnose missing credentials or provider rejections without viewing API keys.
 
 ## Known launch gaps
 

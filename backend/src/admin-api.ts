@@ -122,7 +122,7 @@ export function createAdminRouter(config: AuthConfig) {
           emails: lead.emails.map((email) => ({
             id: email.id, category: email.category, subject: email.subject,
             textBody: email.textBody, status: email.status, createdAt: email.createdAt.toISOString(),
-            sentAt: email.sentAt?.toISOString() || null,
+            sentAt: email.sentAt?.toISOString() || null, lastErrorCode: email.lastErrorCode,
           })),
         })),
         bookings: leads.flatMap((lead) => lead.bookings.map((booking) => ({
