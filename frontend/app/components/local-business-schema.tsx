@@ -1,11 +1,13 @@
 export function LocalBusinessSchema() {
   const schema = {
     "@context": "https://schema.org",
-    "@type": "MedicalBusiness",
+    "@type": "Organization",
     name: "Mindsupport Psychotherapy Ltd",
+    alternateName: "Mindsupport (Mind Support)",
+    legalName: "Mindsupport Psychotherapy Ltd",
     url: "https://www.mindsupporthq.com",
-    logo: "https://www.mindsupporthq.com/mindsupport-mark.png",
-    description: "Psychotherapy support with online and in-person options.",
+    logo: "https://www.mindsupporthq.com/mindsupport-logo.png",
+    description: "Mindsupport Psychotherapy offers online and in-person therapy enquiries and a free introductory call.",
     availableService: [
       { "@type": "Service", name: "Free discovery call" },
       { "@type": "Service", name: "Psychotherapy session" },

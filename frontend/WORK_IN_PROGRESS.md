@@ -17,6 +17,7 @@ Updated 5 December 2026. This status reconciles the owner’s live review with t
 - Database-backed analytics are implemented at `/api/admin/analytics`; traffic reporting from GA4 remains a separate provider integration.
 - Booking forms collect a phone number for staff follow-up.
 - `/therapy-questions` answers service-process questions without making clinical claims or inventing clinician credentials. It is linked internally and included in the sitemap.
+- `/mind-support` now gives a plain-language, source-linked explanation of mind and mental wellbeing, links to safe first steps, and is included in the sitemap. Organization structured data names the brand as both “Mindsupport” and “Mind Support.”
 - The Reflections page server-renders consented public reflections when the API URL is configured and reachable; browser fetching remains as a fallback. Public reflection text is not copied into the new service answers page.
 - Favicon and Apple touch icon routes, page metadata, social sharing metadata, and the full Mindsupport logo on downloaded reflection cards are present in the current source.
 - `/say` has a standalone light page style for hard refresh, while in-app navigation opens that same page in a route sheet. The production refresh and repeat-open behavior still needs one final live acceptance check.
@@ -31,9 +32,9 @@ Updated 5 December 2026. This status reconciles the owner’s live review with t
 | Verify lead and booking sheets on production | UI changes not yet live | Edit a lead; create a session request; view/edit agreed date, time and status; open and close the email follow-up sheet. Confirm saved values persist after refresh and email permission remains enforced. |
 | Verify `/say` refresh and repeat-open behavior | Source includes the standalone light background and route-sheet cleanup; production retest pending | Test direct navigation, hard refresh, open/close/reopen from the header, and reload after a slow response on desktop and mobile. |
 | Verify phone collection after release | Field is in source; live confirmation pending | Submit a free-call and direct-session request with a reachable phone number; confirm it appears in the manager and CSV. |
-| Connect website traffic analytics | Not connected | Add a GA4 property/reporting connection for aggregate visitors, page views, referrals, and devices. Keep message text and contact details out of analytics. |
+| Connect website traffic analytics | No GA4 tag or reporting integration is configured in source | Create a GA4 web stream, add its Measurement ID to the frontend deployment, and separately configure a secure GA4 Data API connection for aggregate dashboard reports. Keep form contents, reflection text, and contact details out of analytics. |
 | Confirm outbound email and subscriber lifecycle | Not fully owner-confirmed | Verify request/follow-up delivery through Resend; decide whether welcome and unsubscribe handling for Quiet Insights belongs in launch scope. |
-| Search Console and query measurement | Not verified | Verify the domain in Google Search Console, submit `/sitemap.xml`, and use actual query/impression data to refine the answers page. Current keyword themes are research-informed, not search-volume measurements. |
+| Search Console and query measurement | Not verified | Verify the domain in Google Search Console using a DNS TXT record, submit `/sitemap.xml`, and use actual query/impression data to refine the answers pages. Broad terms such as “mind” and “support” are not realistic guaranteed top placements; branded and relevant service queries are the measurable goals. |
 | Final browser/device acceptance | Owner has confirmed forms work; broad post-release matrix remains | Check public forms, Reflections, downloads, route sheets, and manager actions on desktop/mobile and another browser. |
 
 ## Operating rules

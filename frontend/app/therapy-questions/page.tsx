@@ -52,7 +52,7 @@ export default function TherapyQuestionsPage() {
     <article className="answer-content">
       <div className="section-label">MINDSUPPORT · PRACTICAL ANSWERS</div>
       <h1>Thinking about therapy?<br/><em>Start with clear answers.</em></h1>
-      <p className="answer-lede">A first step can be a question, a short call, an online enquiry, or a private message. Here is how the options at Mindsupport work.</p>
+      <p className="answer-lede">A first step can be a question, a short call, an online enquiry, or a private message. Here is how the options at Mindsupport work. For a plain-language explanation of the name, read <Link href="/mind-support">what Mind Support means</Link>.</p>
       <p className="answer-byline">Service information from Mindsupport · Updated 5 December 2026</p>
 
       <section className="answer-section" aria-labelledby="first-call-title">
