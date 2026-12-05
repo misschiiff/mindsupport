@@ -77,6 +77,7 @@ model Lead {
   circumstances        Json?
   contactConsent       Boolean   @default(false)
   contactConsentAt     DateTime? @db.Timestamptz(6)
+  archivedAt           DateTime? @db.Timestamptz(6)
   createdAt            DateTime  @default(now()) @db.Timestamptz(6)
   bookings             Booking[]
   registrations Registration[]
@@ -84,6 +85,7 @@ model Lead {
 
   @@index([email])
   @@index([createdAt])
+  @@index([archivedAt, createdAt])
 }
 
 model AppointmentSlot {
@@ -116,6 +118,7 @@ model Booking {
   scheduledAt    DateTime?     @db.Timestamptz(6)
   createdAt      DateTime      @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+  archivedAt     DateTime?     @db.Timestamptz(6)
   lead           Lead          @relation(fields: [leadId], references: [id], onDelete: Restrict)
   slot           AppointmentSlot? @relation(fields: [slotId], references: [id], onDelete: Restrict)
   creditRegistration Registration? @relation("BookingCredit", fields: [creditRegistrationId], references: [id], onDelete: Restrict)
@@ -124,6 +127,7 @@ model Booking {
 
   @@index([leadId, createdAt])
   @@index([status, createdAt])
+  @@index([archivedAt, createdAt])
 }
 
 model OutboundEmail {

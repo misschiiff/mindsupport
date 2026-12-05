@@ -16,7 +16,7 @@ Railway runs this Express API and PostgreSQL. Vercel serves the Next.js app from
 - The current analytics endpoint covers activity stored in this application. Visitor counts, page views, referral/device reporting, and aggregate age bands still require a GA4 property and reporting connection.
 - The Reflections subscriber welcome email and unsubscribe lifecycle are not connected yet.
 - CSV is downloaded and then opened/imported into Google Sheets. There is no live Sheets sync.
-- Leads can be created, read, and updated; there is no delete/archive action. Agree retention and archive behavior before adding destructive record controls.
+- Leads and bookings can be reversibly archived and restored. Permanent lead deletion is intentionally not exposed; agree retention requirements before adding it.
 - There is no public staff password-reset flow. Staff recovery is a private administrator operation using `pnpm admin:recover` inside the API deployment environment.
 - Paystack transaction creation and webhooks remain dormant. Do not represent any booking as paid or payment-confirmed.
 - Booking requests do not automatically allocate clinician availability. Staff contact the person and agree the time before confirming.

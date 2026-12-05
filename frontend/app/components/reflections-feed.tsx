@@ -6,7 +6,7 @@ import { SubscriberSignup } from "./subscriber-signup";
 import { downloadReflectionImage } from "./reflection-share-card";
 import { getPublicApi, mutatePublicApi } from "../lib/api-client";
 
-type Reflection = { id: string; text: string; createdAt?: string; likes: number; liked?: boolean; category: string; footer: string };
+export type Reflection = { id: string; text: string; createdAt?: string; likes: number; liked?: boolean; category: string; footer: string };
 
 function ReflectionActions({ item }: { item: Reflection }) {
   const [engagement, setEngagement] = useState({ likes: item.likes, liked: Boolean(item.liked) });
@@ -38,10 +38,11 @@ function ReflectionActions({ item }: { item: Reflection }) {
   return <div className="reflection-actions"><button type="button" className={`reflection-action${engagement.liked ? " liked" : ""}`} aria-pressed={engagement.liked} aria-label={`${engagement.liked ? "Unlike" : "Like"} this reflection, ${engagement.likes} likes`} disabled={pending} onClick={() => void toggleLike()}><Icon name="heart" size={16}/><span>{engagement.likes}</span></button><button type="button" className="reflection-action" onClick={download}><Icon name="download" size={16}/><span>Download</span></button>{notice && <span role="status" className="sr-only">{notice}</span>}</div>;
 }
 
-export function ReflectionsFeed() {
-  const [published, setPublished] = useState<Reflection[]>([]);
+export function ReflectionsFeed({ initialReflections }: { initialReflections?: Reflection[] | null }) {
+  const hasInitialReflections = Array.isArray(initialReflections);
+  const [published, setPublished] = useState<Reflection[]>(initialReflections ?? []);
   const [feedError, setFeedError] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(hasInitialReflections);
   useEffect(() => {
     let active = true;
     getPublicApi("reflections").then((result) => {
@@ -55,12 +56,12 @@ export function ReflectionsFeed() {
       setLoaded(true);
     }).catch((error: unknown) => {
       if (active) {
-        setFeedError(error instanceof Error ? error.message : "Shared reflections couldn’t be loaded.");
+        if (!hasInitialReflections) setFeedError(error instanceof Error ? error.message : "Shared reflections couldn’t be loaded.");
         setLoaded(true);
       }
     });
     return () => { active = false; };
-  }, []);
+  }, [hasInitialReflections]);
 
   const cards = published;
 

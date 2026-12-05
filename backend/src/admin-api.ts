@@ -56,6 +56,7 @@ export function createAdminRouter(config: AuthConfig) {
   router.get("/leads/export.csv", async (request, response, next) => {
     try {
       const leads = await prisma.lead.findMany({
+        where: { archivedAt: null },
         orderBy: { createdAt: "desc" },
         include: {
           bookings: { orderBy: { createdAt: "asc" } },
@@ -113,6 +114,7 @@ export function createAdminRouter(config: AuthConfig) {
       return response.json({
         leads: leads.map((lead) => ({
           id: lead.id, name: lead.name, email: lead.email, phone: lead.phone || "", source: lead.source,
+          archivedAt: lead.archivedAt?.toISOString() || null,
           contactConsent: lead.contactConsent,
           createdAt: lead.createdAt.toISOString(), preferredFormat: lead.preferredFormat,
           availability: lead.availability, preferredDay: lead.preferredDay,
@@ -124,7 +126,7 @@ export function createAdminRouter(config: AuthConfig) {
           })),
         })),
         bookings: leads.flatMap((lead) => lead.bookings.map((booking) => ({
-          id: booking.id, leadId: lead.id, service: booking.service,
+          id: booking.id, leadId: lead.id, service: booking.service, archivedAt: booking.archivedAt?.toISOString() || null,
           date: booking.scheduledAt?.toISOString() || "", status: booking.status,
         }))),
         messages: messages.map((message) => ({
@@ -145,15 +147,15 @@ export function createAdminRouter(config: AuthConfig) {
     try {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       const [leadCount, recentLeadCount, bookingCount, recentBookingCount, messageCount, publishedCount, subscriberCount, leadsBySource, bookingsByStatus] = await Promise.all([
-        prisma.lead.count(),
-        prisma.lead.count({ where: { createdAt: { gte: since } } }),
-        prisma.booking.count(),
-        prisma.booking.count({ where: { createdAt: { gte: since } } }),
+        prisma.lead.count({ where: { archivedAt: null } }),
+        prisma.lead.count({ where: { archivedAt: null, createdAt: { gte: since } } }),
+        prisma.booking.count({ where: { archivedAt: null } }),
+        prisma.booking.count({ where: { archivedAt: null, createdAt: { gte: since } } }),
         prisma.anonymousMessage.count(),
         prisma.anonymousMessage.count({ where: { status: "PUBLISHED" } }),
         prisma.subscriber.count({ where: { unsubscribedAt: null } }),
-        prisma.lead.groupBy({ by: ["source"], _count: { _all: true }, orderBy: { _count: { source: "desc" } }, take: 10 }),
-        prisma.booking.groupBy({ by: ["status"], _count: { _all: true } }),
+        prisma.lead.groupBy({ by: ["source"], where: { archivedAt: null }, _count: { _all: true }, orderBy: { _count: { source: "desc" } }, take: 10 }),
+        prisma.booking.groupBy({ by: ["status"], where: { archivedAt: null }, _count: { _all: true } }),
       ]);
       return response.json({
         periodDays: 30,
@@ -209,6 +211,20 @@ export function createAdminRouter(config: AuthConfig) {
         return lead;
       });
       return response.json({ ok: true, id: updated.id });
+    } catch (error) { return next(error); }
+  });
+
+  router.patch("/leads/:id/archive", async (request, response, next) => {
+    try {
+      const leadId = z.string().uuid().safeParse(request.params.id);
+      const parsed = z.object({ archived: z.boolean() }).strict().safeParse(request.body);
+      if (!leadId.success || !parsed.success) return response.status(400).json({ error: "Invalid lead archive request." });
+      const lead = await prisma.$transaction(async (tx) => {
+        const updated = await tx.lead.update({ where: { id: leadId.data }, data: { archivedAt: parsed.data.archived ? new Date() : null } });
+        await tx.auditEvent.create({ data: { actorId: request.staff!.id, action: parsed.data.archived ? "lead.archived" : "lead.restored", entityType: "lead", entityId: updated.id } });
+        return updated;
+      });
+      return response.json({ ok: true, id: lead.id, archivedAt: lead.archivedAt?.toISOString() || null });
     } catch (error) { return next(error); }
   });
 
@@ -294,6 +310,20 @@ export function createAdminRouter(config: AuthConfig) {
     } catch (error) { return next(error); }
   });
 
+  router.patch("/bookings/:id/archive", async (request, response, next) => {
+    try {
+      const bookingId = z.string().uuid().safeParse(request.params.id);
+      const parsed = z.object({ archived: z.boolean() }).strict().safeParse(request.body);
+      if (!bookingId.success || !parsed.success) return response.status(400).json({ error: "Invalid booking archive request." });
+      const booking = await prisma.$transaction(async (tx) => {
+        const updated = await tx.booking.update({ where: { id: bookingId.data }, data: { archivedAt: parsed.data.archived ? new Date() : null } });
+        await tx.auditEvent.create({ data: { actorId: request.staff!.id, action: parsed.data.archived ? "booking.archived" : "booking.restored", entityType: "booking", entityId: updated.id } });
+        return updated;
+      });
+      return response.json({ ok: true, id: booking.id, archivedAt: booking.archivedAt?.toISOString() || null });
+    } catch (error) { return next(error); }
+  });
+
   router.patch("/messages/:id", async (request, response, next) => {
     try {
       const messageId = z.string().uuid().safeParse(request.params.id);
@@ -312,7 +342,7 @@ export function createAdminRouter(config: AuthConfig) {
           where: { id: messageId.data },
           data: {
             status: parsed.data.status,
-            reflectionText: parsed.data.status === "PUBLISHED" ? parsed.data.reflectionText : current.reflectionText,
+            reflectionText: parsed.data.reflectionText,
           },
         });
         await tx.auditEvent.create({ data: {
@@ -322,6 +352,34 @@ export function createAdminRouter(config: AuthConfig) {
         return message;
       });
       return response.json({ ok: true, id: updated.id, status: updated.status });
+    } catch (error) { return next(error); }
+  });
+
+  router.delete("/messages/:id", async (request, response, next) => {
+    try {
+      const messageId = z.string().uuid().safeParse(request.params.id);
+      if (!messageId.success) return response.status(400).json({ error: "Invalid message." });
+      const current = await prisma.anonymousMessage.findUnique({ where: { id: messageId.data }, select: { id: true } });
+      if (!current) return response.status(404).json({ error: "Message not found." });
+      await prisma.$transaction(async (tx) => {
+        await tx.auditEvent.create({ data: { actorId: request.staff!.id, action: "anonymous_message.deleted", entityType: "anonymous_message", entityId: current.id } });
+        await tx.anonymousMessage.delete({ where: { id: current.id } });
+      });
+      return response.json({ ok: true, id: current.id });
+    } catch (error) { return next(error); }
+  });
+
+  router.delete("/subscribers/:id", async (request, response, next) => {
+    try {
+      const subscriberId = z.string().uuid().safeParse(request.params.id);
+      if (!subscriberId.success) return response.status(400).json({ error: "Invalid subscriber." });
+      const current = await prisma.subscriber.findUnique({ where: { id: subscriberId.data }, select: { id: true } });
+      if (!current) return response.status(404).json({ error: "Subscriber not found." });
+      await prisma.$transaction(async (tx) => {
+        await tx.auditEvent.create({ data: { actorId: request.staff!.id, action: "subscriber.deleted", entityType: "subscriber", entityId: current.id } });
+        await tx.subscriber.delete({ where: { id: current.id } });
+      });
+      return response.json({ ok: true, id: current.id });
     } catch (error) { return next(error); }
   });
 

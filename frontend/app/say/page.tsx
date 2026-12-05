@@ -5,6 +5,8 @@ import { HelpTip } from "../components/help-tip";
 export const metadata = {
   title: "Send an anonymous message | Mindsupport",
   description: "Send an anonymous message to Mindsupport. Your name and email are not required.",
+  robots: { index: false, follow: true },
+  alternates: { canonical: "/say" },
 };
 
 export default function MessagePage() {
