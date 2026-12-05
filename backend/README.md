@@ -9,8 +9,8 @@ Railway runs this Express API and PostgreSQL. Vercel serves the Next.js app from
 - PostgreSQL/Prisma records for leads, bookings, messages, reflections, subscribers, staff sessions, and audit events.
 - Staff authentication and role-protected manager APIs for creating and editing leads, creating/updating/cancelling booking requests, follow-up email queueing, message moderation, and CSV export.
 - Manager aggregate metrics for lead, booking, message, reflection, subscriber, and lead-source counts.
-- Resend outbox worker for request confirmations and staff follow-ups, with retries and delivery status records.
-- The manager exposes safe provider error codes for failed outbox messages so staff can diagnose missing credentials or provider rejections without viewing API keys.
+- Resend outbox worker for request confirmations and staff follow-ups, with retries, safe provider error codes, and Resend message IDs for tracing accepted sends in the Resend dashboard.
+- A `SENT` outbox status means Resend accepted the API request; it does not prove inbox placement. Check the email's event timeline in Resend for delivered, delayed, bounced, or suppressed outcomes.
 
 ## Known launch gaps
 

@@ -16,6 +16,17 @@ function htmlFromText(text: string) {
   return text.split(/\n{2,}/).map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`).join("");
 }
 
+function safeProviderErrorCode(value: unknown, status: number) {
+  if (value && typeof value === "object") {
+    const error = value as { name?: unknown; code?: unknown };
+    const providerCode = typeof error.name === "string" ? error.name : error.code;
+    if (typeof providerCode === "string" && providerCode.trim()) {
+      return `resend_${providerCode.trim().replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 65)}`;
+    }
+  }
+  return `resend_http_${status}`;
+}
+
 async function deliverOne() {
   const now = new Date();
   const staleBefore = new Date(now.getTime() - sendingLeaseMs);
@@ -60,11 +71,22 @@ async function deliverOne() {
       }),
       signal: AbortSignal.timeout(8_000),
     });
-    if (!response.ok) throw Object.assign(new Error("resend_request_failed"), { code: `resend_http_${response.status}` });
+    let providerResponse: unknown;
+    try { providerResponse = await response.json(); }
+    catch { providerResponse = null; }
+    if (!response.ok) {
+      throw Object.assign(new Error("resend_request_failed"), {
+        code: safeProviderErrorCode(providerResponse, response.status),
+      });
+    }
+    const providerMessageId = providerResponse && typeof providerResponse === "object" && "id" in providerResponse && typeof providerResponse.id === "string"
+      ? providerResponse.id.slice(0, 128)
+      : "";
+    if (!providerMessageId) throw Object.assign(new Error("resend_response_missing_id"), { code: "resend_response_missing_id" });
 
     await prisma.outboundEmail.update({
       where: { id: email.id },
-      data: { status: "SENT", sentAt: new Date(), lastErrorCode: null },
+      data: { status: "SENT", sentAt: new Date(), providerMessageId, lastErrorCode: null },
     });
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
