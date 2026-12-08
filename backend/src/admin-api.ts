@@ -238,7 +238,11 @@ export function createAdminRouter(config: AuthConfig) {
   router.post("/leads/:id/follow-up", async (request, response, next) => {
     try {
       const leadId = z.string().uuid().safeParse(request.params.id);
-      const parsed = followUpEmailSchema.safeParse(request.body);
+      const queryTemplate = z.enum(["free_call", "session_request", "availability", "custom"]).catch("custom").parse(request.query.templateKey);
+      const parsed = followUpEmailSchema.safeParse({
+        ...request.body,
+        templateKey: request.body?.templateKey ?? queryTemplate,
+      });
       if (!leadId.success || !parsed.success) return response.status(400).json({ error: "Enter an email subject and message." });
       const lead = await prisma.lead.findUnique({ where: { id: leadId.data }, select: { id: true, email: true, contactConsent: true } });
       if (!lead) return response.status(404).json({ error: "Lead not found." });

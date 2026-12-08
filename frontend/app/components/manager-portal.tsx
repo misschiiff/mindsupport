@@ -259,11 +259,12 @@ export function ManagerPortal() {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
+    const templateKey = String(form.get("templateKey") ?? "custom");
     setBusy(true); setError("");
     try {
-      await requestBackend(`/api/admin/leads/${encodeURIComponent(lead.id)}/follow-up`, {
+      await requestBackend(`/api/admin/leads/${encodeURIComponent(lead.id)}/follow-up?templateKey=${encodeURIComponent(templateKey)}`, {
         method: "POST", idempotencyKey: createRequestKey(),
-        body: { templateKey: String(form.get("templateKey") ?? "custom"), subject: String(form.get("subject") ?? ""), textBody: String(form.get("textBody") ?? "") },
+        body: { subject: String(form.get("subject") ?? ""), textBody: String(form.get("textBody") ?? "") },
       });
       await refreshWorkspace(); setLeadSheet(null); formElement.reset(); setNotice("Follow-up email queued. Delivery status will appear on this lead.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not queue the follow-up email."); }
