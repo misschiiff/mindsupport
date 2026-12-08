@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
+import { requestConfirmationTemplate } from "./email-templates.js";
 
 const sessionOptions = {
   "50-minute": { service: "50-minute session", durationMinutes: 50 },
@@ -69,24 +70,20 @@ const originLimit = rateLimit({
 type ApiError = Error & { status?: number };
 type MutationResponse = { status: number; body: Record<string, unknown>; resourceId?: string };
 
-const requestConfirmationEmail = {
-  subject: "We received your Mindsupport request",
-  textBody: "Thank you for reaching out to Mindsupport. We have received your request and the team will follow up using the contact details you provided. Your call or session is not confirmed until our team contacts you and agrees a time.\n\nIf you did not submit this request, you can ignore this email.\n\nMindsupport Psychotherapy Ltd",
-};
-
 async function queueRequestConfirmation(
   tx: Prisma.TransactionClient,
   leadId: string,
   bookingId: string,
   email: string,
+  kind: "free_call" | "session_request",
 ) {
+  const template = requestConfirmationTemplate(kind);
   await tx.outboundEmail.create({ data: {
     leadId,
     bookingId,
     toEmail: email,
     idempotencyKey: `request-confirmation:${bookingId}`,
-    category: "request_confirmation",
-    ...requestConfirmationEmail,
+    ...template,
   } });
 }
 
@@ -238,7 +235,7 @@ export function createPublicRouter(cookieConfig: {
           amountKobo: null,
           status: "NEEDS_SCHEDULING",
         } });
-        await queueRequestConfirmation(tx, lead.id, booking.id, lead.email);
+        await queueRequestConfirmation(tx, lead.id, booking.id, lead.email, "free_call");
         return { status: 201, resourceId: booking.id, body: { ok: true, requestId: booking.id, status: "received" } };
       });
       return sendMutation(response, result);
@@ -273,7 +270,7 @@ export function createPublicRouter(cookieConfig: {
           amountKobo: null,
           status: "NEEDS_SCHEDULING",
         } });
-        await queueRequestConfirmation(tx, lead.id, booking.id, lead.email);
+        await queueRequestConfirmation(tx, lead.id, booking.id, lead.email, "session_request");
         return { status: 201, resourceId: booking.id, body: { ok: true, requestId: booking.id, status: "received" } };
       });
       return sendMutation(response, result);

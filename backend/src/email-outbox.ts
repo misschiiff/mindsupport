@@ -1,20 +1,11 @@
 import { prisma } from "./db.js";
+import { brandedEmailHtml } from "./email-templates.js";
 
 const MAX_ATTEMPTS = 6;
 const retryDelaysMs = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 4 * 60 * 60_000];
 const pollIntervalMs = 10_000;
 const sendingLeaseMs = 5 * 60_000;
 let workerRunning = false;
-
-function escapeHtml(text: string) {
-  return text.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character]!);
-}
-
-function htmlFromText(text: string) {
-  return text.split(/\n{2,}/).map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`).join("");
-}
 
 function safeProviderErrorCode(value: unknown, status: number) {
   if (value && typeof value === "object") {
@@ -66,7 +57,7 @@ async function deliverOne() {
         to: [email.toEmail],
         subject: email.subject,
         text: email.textBody,
-        html: htmlFromText(email.textBody),
+        html: brandedEmailHtml(email.textBody),
         ...(process.env.RESEND_REPLY_TO ? { reply_to: process.env.RESEND_REPLY_TO } : {}),
       }),
       signal: AbortSignal.timeout(8_000),

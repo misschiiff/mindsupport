@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "./db.js";
 import { idempotentMutation } from "./public-api.js";
 import { requireRole, requireStaff, type AuthConfig } from "./auth.js";
+import { followUpTemplate, type FollowUpTemplateKey } from "./email-templates.js";
 
 const manualLeadSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -21,9 +22,14 @@ const leadUpdateSchema = z.object({
 }).strict();
 
 const followUpEmailSchema = z.object({
-  subject: z.string().trim().min(1).max(160),
-  textBody: z.string().trim().min(1).max(4000),
-}).strict();
+  templateKey: z.enum(["free_call", "session_request", "availability", "custom"]),
+  subject: z.string().trim().max(160).optional().default(""),
+  textBody: z.string().trim().max(4000).optional().default(""),
+}).strict().superRefine((value, context) => {
+  const preset = followUpTemplate(value.templateKey);
+  if (!(value.subject || preset?.subject)) context.addIssue({ code: "custom", message: "Enter an email subject.", path: ["subject"] });
+  if (!(value.textBody || preset?.textBody)) context.addIssue({ code: "custom", message: "Write an email message.", path: ["textBody"] });
+});
 
 const manualBookingSchema = z.object({
   leadId: z.string().uuid(),
@@ -75,8 +81,8 @@ export function createAdminRouter(config: AuthConfig) {
         return `"${spreadsheetSafe.replace(/"/g, '""')}"`;
       };
       for (const lead of leads) {
-        const confirmation = lead.emails.find((email) => email.category === "request_confirmation");
-        const followUp = lead.emails.find((email) => email.category === "staff_follow_up");
+        const confirmation = lead.emails.find((email) => email.category === "request_confirmation" || email.category.endsWith("_confirmation"));
+        const followUp = lead.emails.find((email) => email.category.startsWith("staff_follow_up"));
         const bookings = lead.bookings.length ? lead.bookings : [null];
         for (const booking of bookings) rows.push([
           lead.id, lead.name, lead.email, lead.phone, lead.source, lead.createdAt.toISOString(),
@@ -237,14 +243,17 @@ export function createAdminRouter(config: AuthConfig) {
       const lead = await prisma.lead.findUnique({ where: { id: leadId.data }, select: { id: true, email: true, contactConsent: true } });
       if (!lead) return response.status(404).json({ error: "Lead not found." });
       if (!lead.contactConsent) return response.status(409).json({ error: "Contact permission has not been recorded for this lead." });
+      const preset = followUpTemplate(parsed.data.templateKey as FollowUpTemplateKey);
+      const subject = parsed.data.subject || preset!.subject;
+      const textBody = parsed.data.textBody || preset!.textBody;
       const result = await idempotentMutation(request, "admin.lead-follow-up-email", { leadId: lead.id, ...parsed.data }, async (tx) => {
         const email = await tx.outboundEmail.create({ data: {
           leadId: lead.id,
           toEmail: lead.email,
           idempotencyKey: `staff-follow-up:${randomUUID()}`,
-          category: "staff_follow_up",
-          subject: parsed.data.subject,
-          textBody: parsed.data.textBody,
+          category: `staff_follow_up:${parsed.data.templateKey}`,
+          subject,
+          textBody,
         } });
         await tx.auditEvent.create({ data: {
           actorId: request.staff!.id, action: "lead.follow_up_email_queued",
