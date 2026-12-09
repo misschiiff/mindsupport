@@ -58,7 +58,7 @@ app.use("/api", (request, response, next) => {
   }
   return next();
 });
-app.use(express.json({ limit: "32kb", strict: true }));
+app.use(express.json({ limit: "8mb", strict: true }));
 app.use(cookieParser());
 
 const apiLimiter = rateLimit({

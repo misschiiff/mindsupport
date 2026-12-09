@@ -40,6 +40,13 @@ async function deliverOne() {
   if (claim.count !== 1) return true;
 
   const attempt = email.attemptCount + 1;
+  const attachments = Array.isArray(email.attachments) ? email.attachments.flatMap((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const filename = "filename" in entry && typeof entry.filename === "string" ? entry.filename : "";
+    const contentType = "contentType" in entry && entry.contentType === "application/pdf" ? "application/pdf" : "";
+    const content = "contentBase64" in entry && typeof entry.contentBase64 === "string" ? entry.contentBase64 : "";
+    return filename && contentType && content ? [{ filename, content }] : [];
+  }) : [];
   try {
     const apiKey = process.env.RESEND_API_KEY;
     const sender = process.env.RESEND_FROM_EMAIL;
@@ -58,6 +65,7 @@ async function deliverOne() {
         subject: email.subject,
         text: email.textBody,
         html: brandedEmailHtml(email.textBody),
+        ...(attachments.length ? { attachments } : {}),
         ...(process.env.RESEND_REPLY_TO ? { reply_to: process.env.RESEND_REPLY_TO } : {}),
       }),
       signal: AbortSignal.timeout(8_000),
@@ -77,7 +85,10 @@ async function deliverOne() {
 
     await prisma.outboundEmail.update({
       where: { id: email.id },
-      data: { status: "SENT", sentAt: new Date(), providerMessageId, lastErrorCode: null },
+      data: {
+        status: "SENT", sentAt: new Date(), providerMessageId, lastErrorCode: null,
+        attachments: attachments.map(({ filename }) => ({ filename, contentType: "application/pdf" })),
+      },
     });
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
@@ -90,6 +101,7 @@ async function deliverOne() {
         status: "FAILED",
         lastErrorCode: code,
         nextAttemptAt: attempt < MAX_ATTEMPTS ? new Date(Date.now() + delay) : new Date("9999-12-31T23:59:59.999Z"),
+        ...(attempt >= MAX_ATTEMPTS ? { attachments: attachments.map(({ filename }) => ({ filename, contentType: "application/pdf" })) } : {}),
       },
     });
   }

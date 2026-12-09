@@ -5,6 +5,7 @@ import { prisma } from "./db.js";
 import { idempotentMutation } from "./public-api.js";
 import { requireRole, requireStaff, type AuthConfig } from "./auth.js";
 import { followUpTemplate, type FollowUpTemplateKey } from "./email-templates.js";
+import { validatePdfAttachment } from "./email-attachments.js";
 
 const manualLeadSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -25,6 +26,11 @@ const followUpEmailSchema = z.object({
   templateKey: z.enum(["free_call", "session_request", "availability", "custom"]),
   subject: z.string().trim().max(160).optional().default(""),
   textBody: z.string().trim().max(4000).optional().default(""),
+  attachments: z.array(z.object({
+    filename: z.string().trim().min(1).max(180),
+    contentType: z.literal("application/pdf"),
+    contentBase64: z.string().min(8).max(7_000_000).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+  }).strict()).max(1).optional().default([]),
 }).strict().superRefine((value, context) => {
   const preset = followUpTemplate(value.templateKey);
   if (!(value.subject || preset?.subject)) context.addIssue({ code: "custom", message: "Enter an email subject.", path: ["subject"] });
@@ -66,7 +72,7 @@ export function createAdminRouter(config: AuthConfig) {
         orderBy: { createdAt: "desc" },
         include: {
           bookings: { orderBy: { createdAt: "asc" } },
-          emails: { orderBy: { createdAt: "desc" } },
+          emails: { select: { category: true, status: true }, orderBy: { createdAt: "desc" } },
         },
       });
       const rows: unknown[][] = [[
@@ -111,7 +117,13 @@ export function createAdminRouter(config: AuthConfig) {
           orderBy: { createdAt: "desc" }, take: 300,
           include: {
             bookings: { orderBy: { createdAt: "desc" } },
-            emails: { orderBy: { createdAt: "desc" }, take: 20 },
+            emails: {
+              select: {
+                id: true, category: true, subject: true, textBody: true, status: true,
+                createdAt: true, sentAt: true, providerMessageId: true, lastErrorCode: true,
+              },
+              orderBy: { createdAt: "desc" }, take: 20,
+            },
           },
         }),
         prisma.anonymousMessage.findMany({ orderBy: { createdAt: "desc" }, take: 300 }),
@@ -247,6 +259,9 @@ export function createAdminRouter(config: AuthConfig) {
       const lead = await prisma.lead.findUnique({ where: { id: leadId.data }, select: { id: true, email: true, contactConsent: true } });
       if (!lead) return response.status(404).json({ error: "Lead not found." });
       if (!lead.contactConsent) return response.status(409).json({ error: "Contact permission has not been recorded for this lead." });
+      const attachments = parsed.data.attachments.map(validatePdfAttachment);
+      if (attachments.some((attachment) => attachment === null)) return response.status(400).json({ error: "Attach a valid PDF file up to 5 MB." });
+      const validAttachments = attachments.filter((attachment): attachment is NonNullable<typeof attachment> => attachment !== null);
       const preset = followUpTemplate(parsed.data.templateKey as FollowUpTemplateKey);
       const subject = parsed.data.subject || preset!.subject;
       const textBody = parsed.data.textBody || preset!.textBody;
@@ -258,6 +273,7 @@ export function createAdminRouter(config: AuthConfig) {
           category: `staff_follow_up:${parsed.data.templateKey}`,
           subject,
           textBody,
+          attachments: validAttachments,
         } });
         await tx.auditEvent.create({ data: {
           actorId: request.staff!.id, action: "lead.follow_up_email_queued",

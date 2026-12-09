@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { brandedEmailHtml, followUpTemplate, requestConfirmationTemplate } from "../src/email-templates.js";
+import { MAX_PDF_ATTACHMENT_BYTES, validatePdfAttachment } from "../src/email-attachments.js";
 
 test("request confirmations are specific to each inquiry and do not promise a booking", () => {
   const call = requestConfirmationTemplate("free_call");
@@ -35,4 +36,12 @@ test("branded HTML uses the configured logo and escapes message content", () => 
     if (originalOrigin === undefined) delete process.env.FRONTEND_ORIGIN;
     else process.env.FRONTEND_ORIGIN = originalOrigin;
   }
+});
+
+test("PDF attachments must contain a PDF header, stay within 5 MB, and use a safe filename", () => {
+  const valid = Buffer.from("%PDF-1.7\nexample").toString("base64");
+  const accepted = validatePdfAttachment({ filename: "../health-plan.pdf", contentType: "application/pdf", contentBase64: valid });
+  assert.equal(accepted?.filename, "health-plan.pdf");
+  assert.equal(validatePdfAttachment({ filename: "not-a-pdf.pdf", contentType: "application/pdf", contentBase64: Buffer.from("plain text").toString("base64") }), null);
+  assert.equal(MAX_PDF_ATTACHMENT_BYTES, 5 * 1024 * 1024);
 });

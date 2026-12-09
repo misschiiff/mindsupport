@@ -139,6 +139,7 @@ model OutboundEmail {
   category        String             @db.VarChar(32)
   subject         String             @db.VarChar(160)
   textBody        String             @db.Text
+  attachments     Json               @default("[]")
   status          EmailDeliveryStatus @default(PENDING)
   attemptCount    Int                @default(0)
   nextAttemptAt   DateTime           @default(now()) @db.Timestamptz(6)

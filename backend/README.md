@@ -10,6 +10,7 @@ Railway runs this Express API and PostgreSQL. Vercel serves the Next.js app from
 - Staff authentication and role-protected manager APIs for creating and editing leads, creating/updating/cancelling booking requests, follow-up email queueing, message moderation, and CSV export.
 - Manager aggregate metrics for lead, booking, message, reflection, subscriber, and lead-source counts.
 - Resend outbox worker for request confirmations and staff follow-ups, with retries, safe provider error codes, and Resend message IDs for tracing accepted sends in the Resend dashboard.
+- Staff follow-up emails can include one validated PDF up to 5 MB. The queued PDF bytes are removed after delivery or after the final failed attempt; only the filename remains in the email record.
 - A `SENT` outbox status means Resend accepted the API request; it does not prove inbox placement. Check the email's event timeline in Resend for delivered, delayed, bounced, or suppressed outcomes.
 
 ## Known launch gaps
